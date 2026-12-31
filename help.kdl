@@ -1,0 +1,71 @@
+command "profile-snapshot" {
+  title "Profile Snapshot"
+  summary "Org-inclusive GitHub developer analytics, interpreted effectiveness cards, and static multi-year explorer"
+  description "Collects personal and organization GitHub activity via adaptive GraphQL windows, applies exponentially-decayed AUC org culling and commit-capped language attribution, classifies change intent (capabilities, craft, fixes), and emits deterministic standalone-adaptive and paired light/dark SVG cards, JSON receipts, and an optional static HTML explorer."
+  homepage "https://github.com/dev-centr/profile-snapshot"
+  docs "https://github.com/dev-centr/profile-snapshot/blob/main/docs/methodology.md"
+  issues "https://github.com/dev-centr/profile-snapshot/issues"
+
+  topic "examples" {
+    summary "Common first commands"
+    inline #true
+    example "Print the CLI version" "profile-snapshot --version"
+    example "Generate snapshot cards and JSON for a user including owned orgs" "profile-snapshot --user AMDphreak --orgs dev-centr,dlang-supplemental,FreeCLI --out profile"
+    example "Exclude a vendored archive repo and export multiple explorer years" "profile-snapshot --user AMDphreak --orgs dev-centr,FreeCLI --exclude-repos gso-site --years 2026,2025 --web --out profile"
+    example "Tune the org activity decay half-life (days)" "profile-snapshot --user octocat --half-life 180 --out profile"
+  }
+
+  topic "commands" {
+    summary "Modes and flags"
+    inline #true
+
+    topic "version" {
+      summary "Print the version from package.json"
+      content """
+        profile-snapshot --version
+        profile-snapshot -V
+        """
+    }
+
+    topic "generate" {
+      summary "Fetch GitHub data, analyze effectiveness signals, and render SVGs, JSON, and explorer HTML"
+      depends-on "version"
+      content """
+        profile-snapshot --user LOGIN [options]
+
+        Options:
+          --user LOGIN                  GitHub username to analyze (required)
+          --orgs LIST                   Comma-separated organization logins for repo metadata & ecosystem footprint
+          --exclude-repos LIST          Comma-separated repo names or owner/repo pairs excluded from languages
+          --exclude-languages LIST      Comma-separated languages omitted from code-language shares
+                                        (default: HTML,Markdown,TeX,Rich Text Format)
+          --out DIR                     Output directory (default: profile)
+          --years LIST                  Comma-separated calendar years exported to years/YYYY.json
+          --half-life DAYS              Exponential decay half-life in days for org AUC culling (default: 120)
+          --web                         Generate static interactive explorer/index.html
+          --no-web                      Skip generating explorer/index.html
+          --token-env NAME              Environment variable holding GitHub token (default: GITHUB_TOKEN)
+          --json                        Print summary JSON to stdout after writing artifacts
+        """
+    }
+  }
+
+  topic "environment" {
+    summary "Environment variables"
+    content """
+      GITHUB_TOKEN       GitHub personal access token or Actions token (required for GraphQL API access)
+      GH_TOKEN           Fallback token env var when GITHUB_TOKEN is unset
+      """
+  }
+
+  topic "methodology" {
+    summary "How signals and culling work"
+    content """
+      Org significance (AUC): Each org's daily commits over the 365-day window are weighted by 2^(-daysAgo / H) with default half-life H = 120 days. Orgs meeting share >= 2.5% or AUC >= max(median, 0.35 * mean) are shown as dedicated heatmap lanes (up to 8 lanes, remaining rolled into Other).
+
+      Commit-capped languages: Per-repo effective bytes = repoBytes * min(1, (userCommitsInRepo * 25000) / totalCodeBytes), preventing dormant vendored dumps and 1-commit drive-by PRs from distorting language shares.
+
+      Change intent: Authored non-bot commit headlines and PR titles/labels are classified into capabilities (new ideas/features), craft (architecture/perf/docs/tests/CI), and fixes (bugs/maintenance/chore).
+      """
+  }
+}

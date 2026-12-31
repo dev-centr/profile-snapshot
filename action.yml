@@ -1,0 +1,54 @@
+name: 'Profile Snapshot'
+description: 'Generate org-inclusive GitHub developer analytics, interpreted effectiveness SVG cards, JSON receipts, and an optional static multi-year explorer.'
+
+inputs:
+  username:
+    description: 'GitHub username to analyze (defaults to repository owner)'
+    required: false
+    default: ''
+  orgs:
+    description: 'Comma-separated list of GitHub organizations to include in ecosystem footprint and repo metadata'
+    required: false
+    default: ''
+  exclude-repos:
+    description: 'Comma-separated repository names or owner/repo pairs to exclude from language attribution'
+    required: false
+    default: ''
+  exclude-languages:
+    description: 'Comma-separated language names to omit from code-language shares'
+    required: false
+    default: 'HTML,Markdown,TeX,Rich Text Format'
+  out-dir:
+    description: 'Output directory for generated SVGs, snapshot.json, years/*.json, and explorer/index.html'
+    required: false
+    default: 'profile'
+  years:
+    description: 'Comma-separated calendar years to export for the multi-year explorer (e.g. 2026,2025)'
+    required: false
+    default: ''
+  half-life-days:
+    description: 'Exponential decay half-life (in days) for org activity area-under-curve significance culling'
+    required: false
+    default: '120'
+  generate-web:
+    description: 'Whether to generate the static interactive explorer HTML (true/false)'
+    required: false
+    default: 'true'
+  token:
+    description: 'GitHub token with read access to target public/private repositories'
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  snapshot-json:
+    description: 'Path to the generated snapshot.json file'
+  overview-svg:
+    description: 'Path to the generated standalone adaptive overview SVG'
+  heatmap-svg:
+    description: 'Path to the generated standalone adaptive org-stratified heatmap SVG'
+  explorer-html:
+    description: 'Path to the generated static interactive explorer HTML (when generate-web is true)'
+
+runs:
+  using: 'node24'
+  main: 'dist/action.mjs'

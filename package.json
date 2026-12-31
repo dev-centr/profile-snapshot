@@ -1,0 +1,32 @@
+{
+  "name": "@devcentr/profile-snapshot",
+  "version": "0.1.0",
+  "description": "Org-inclusive GitHub developer profile analytics, interpreted effectiveness cards, and static multi-year explorer.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "profile-snapshot": "./dist/cli.mjs"
+  },
+  "files": [
+    "dist",
+    "help.kdl",
+    "action.yml",
+    "README.md",
+    "docs"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "node dist/cli.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.1.0"
+  }
+}

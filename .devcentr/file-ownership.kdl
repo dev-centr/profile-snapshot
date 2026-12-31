@@ -1,0 +1,14 @@
+catalog "file-ownership" version "1" {
+  owner "dev-centr/profile-snapshot" {
+    repository "https://github.com/dev-centr/profile-snapshot"
+    glyph cli
+    file "help.kdl" {
+      scope sole
+      role "Canonical FreeCLI prohelp manual for the profile-snapshot CLI."
+    }
+    file "action.yml" {
+      scope sole
+      role "GitHub Actions composite/node24 entrypoint contract for profile-snapshot."
+    }
+  }
+}
