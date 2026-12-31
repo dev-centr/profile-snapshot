@@ -1444,6 +1444,11 @@ async function collectGitHubData(config, onProgress) {
     if (!Number.isFinite(year) || year < 2008 || year > now.getUTCFullYear()) continue;
     const start = new Date(Date.UTC(year, 0, 1, 0, 0, 0));
     const end = year === now.getUTCFullYear() ? rollingEnd : new Date(Date.UTC(year, 11, 31, 23, 59, 59));
+    if (rolling.startDate === toIsoDate(start) && rolling.endDate === toIsoDate(end)) {
+      onProgress?.(`Reusing rolling window for calendar year ${year}...`);
+      extraYears[year] = { ...rolling, label: String(year) };
+      continue;
+    }
     onProgress?.(`Fetching calendar year ${year}...`);
     extraYears[year] = await fetchYearWindow(client, header.user.login, String(year), start, end, onProgress);
   }
@@ -1874,15 +1879,15 @@ function renderOverviewSvg(data, mode = "adaptive") {
     return `
       <g transform="translate(0, ${y})">
         <text x="${col1X}" y="22" class="font-sans text-main" font-size="12" font-weight="600">${escapeXml(row.axis)}</text>
-        <text x="${col1X}" y="38" class="font-sans text-subtle" font-size="10">${escapeXml(truncate(row.metricLabel, 28))}</text>
+        <text x="${col1X}" y="38" class="font-sans text-subtle" font-size="9.2">${escapeXml(truncate(row.metricLabel, 36))}</text>
 
         <g transform="translate(${col2X}, 12)">
           ${barXml}
           <text x="0" y="25" class="font-mono text-muted" font-size="10.5">${escapeXml(truncate(row.rawValue, 40))}</text>
         </g>
 
-        <text x="${col3X}" y="22" class="font-sans text-accent" font-size="11.5" font-weight="600">${escapeXml(truncate(row.contributorType, 42))}</text>
-        <text x="${col3X}" y="38" class="font-sans text-muted" font-size="10">${escapeXml(truncate(row.interpretation, 62))}</text>
+        <text x="${col3X}" y="22" class="font-sans text-accent" font-size="11.5" font-weight="600">${escapeXml(truncate(row.contributorType, 44))}</text>
+        <text x="${col3X}" y="38" class="font-sans text-muted" font-size="9.5">${escapeXml(truncate(row.interpretation, 78))}</text>
         ${divider}
       </g>`;
   }).join("");

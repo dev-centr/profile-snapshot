@@ -90,15 +90,15 @@ export function renderOverviewSvg(data: SnapshotData, mode: RenderMode = "adapti
       return `
       <g transform="translate(0, ${y})">
         <text x="${col1X}" y="22" class="font-sans text-main" font-size="12" font-weight="600">${escapeXml(row.axis)}</text>
-        <text x="${col1X}" y="38" class="font-sans text-subtle" font-size="10">${escapeXml(truncate(row.metricLabel, 28))}</text>
+        <text x="${col1X}" y="38" class="font-sans text-subtle" font-size="9.2">${escapeXml(truncate(row.metricLabel, 36))}</text>
 
         <g transform="translate(${col2X}, 12)">
           ${barXml}
           <text x="0" y="25" class="font-mono text-muted" font-size="10.5">${escapeXml(truncate(row.rawValue, 40))}</text>
         </g>
 
-        <text x="${col3X}" y="22" class="font-sans text-accent" font-size="11.5" font-weight="600">${escapeXml(truncate(row.contributorType, 42))}</text>
-        <text x="${col3X}" y="38" class="font-sans text-muted" font-size="10">${escapeXml(truncate(row.interpretation, 62))}</text>
+        <text x="${col3X}" y="22" class="font-sans text-accent" font-size="11.5" font-weight="600">${escapeXml(truncate(row.contributorType, 44))}</text>
+        <text x="${col3X}" y="38" class="font-sans text-muted" font-size="9.5">${escapeXml(truncate(row.interpretation, 78))}</text>
         ${divider}
       </g>`;
     })

@@ -695,6 +695,12 @@ export async function collectGitHubData(
       year === now.getUTCFullYear()
         ? rollingEnd
         : new Date(Date.UTC(year, 11, 31, 23, 59, 59));
+    // Reuse the rolling window directly when it covers the exact same calendar range
+    if (rolling.startDate === toIsoDate(start) && rolling.endDate === toIsoDate(end)) {
+      onProgress?.(`Reusing rolling window for calendar year ${year}...`);
+      extraYears[year] = { ...rolling, label: String(year) };
+      continue;
+    }
     onProgress?.(`Fetching calendar year ${year}...`);
     extraYears[year] = await fetchYearWindow(client, header.user.login, String(year), start, end, onProgress);
   }
