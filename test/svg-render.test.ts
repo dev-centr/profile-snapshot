@@ -173,6 +173,40 @@ describe("SVG renderers & explorer", () => {
     expect(html).toContain("<!doctype html>");
     expect(html).toContain("Stratified Day Calendar");
     expect(html).toContain("Org Swimlanes");
+    expect(html).toContain("contrastLangColor");
     expect(html).not.toMatch(/https?:\/\/(cdn|fonts\.googleapis|unpkg|jsdelivr)/i);
+  });
+
+  it("renders long org names untruncated in heatmap SVG and lifts ultra-dark language colors in dark mode", () => {
+    const custom: SnapshotData = {
+      ...data,
+      languages: {
+        ...data.languages,
+        commitWeighted: [
+          { name: "PowerShell", color: "#012456", effectiveBytes: 500_000, rawBytes: 500_000, share: 1, layer: "Tooling", repoCount: 2 },
+        ],
+      },
+      orgHeatmapLanes: [
+        {
+          org: "antora-supplemental",
+          rawCommits: 100,
+          decayedAuc: 95,
+          share: 1,
+          activeDays: 10,
+          peak30dCommits: 100,
+          daysSinceLastCommit: 0,
+          significant: true,
+          colorIndex: 0,
+          topRepos: [],
+          dailyCounts: [10, 5, 0, 12, 8, 20, 0, 15, 25, 5],
+        },
+      ],
+    };
+
+    const heatmap = renderHeatmapSvg(custom, "dark");
+    expect(heatmap).toContain(">antora-supplemental<");
+
+    const overviewDark = renderOverviewSvg(custom, "dark");
+    expect(overviewDark).not.toContain("#012456");
   });
 });

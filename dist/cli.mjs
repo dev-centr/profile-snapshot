@@ -263,7 +263,7 @@ function interpretEffectiveness(input) {
     },
     {
       axis: "Change Intent",
-      metricLabel: `Capabilities \xB7 Craft \xB7 Fixes (n=${intent.sampleSize})`,
+      metricLabel: `New \xB7 Craft \xB7 Fixes (n=${intent.sampleSize})`,
       rawValue: `${pct(intent.capabilities.share)} \xB7 ${pct(intent.craft.share)} \xB7 ${pct(intent.fixes.share)}`,
       barSegments: [
         { label: "New Capabilities", value: intent.capabilities.count, share: intent.capabilities.share, colorRole: "teal" },
@@ -275,7 +275,7 @@ function interpretEffectiveness(input) {
     },
     {
       axis: "Follow-Through",
-      metricLabel: "Releases \xB7 Graduated Repos \xB7 Docs/CI",
+      metricLabel: "Releases \xB7 Graduated \xB7 Docs/CI",
       rawValue: `${fmtCompact(followThrough.totalReleases)} \xB7 ${followThrough.graduatedRepos} \xB7 ${pct(followThrough.docsOrCiCoverage)}`,
       barSegments: [
         { label: "Graduated", value: followThrough.graduatedRepos, share: followThrough.activeNonForkRepos > 0 ? followThrough.graduatedRepos / followThrough.activeNonForkRepos : 0, colorRole: "teal" },
@@ -286,7 +286,7 @@ function interpretEffectiveness(input) {
     },
     {
       axis: "Stack & Leverage",
-      metricLabel: "Layers \xB7 Orgs \xB7 Stars (Personal+Orgs)",
+      metricLabel: "Layers \xB7 Orgs \xB7 Combined Stars",
       rawValue: `${topLangName} \xB7 ${activeOrgsCount} orgs \xB7 ${fmtCompact(totalStars)}\u2605`,
       barSegments: layers.slice(0, 4).map((l, idx) => ({
         label: l.layer,
@@ -299,7 +299,7 @@ function interpretEffectiveness(input) {
     },
     {
       axis: "Cadence & Reach",
-      metricLabel: "Active Weeks \xB7 Peak Streak \xB7 Upstream",
+      metricLabel: "Active Weeks \xB7 Streak \xB7 Upstream",
       rawValue: `${cadence.activeWeeks}/${cadence.totalWeeks}w \xB7 ${cadence.longestActiveWeekStreak}w \xB7 ${extPct}`,
       barSegments: [
         { label: "Active weeks", value: cadence.activeWeeks, share: weekRatio, colorRole: "blue" },
@@ -1684,11 +1684,40 @@ function orgColorForMode(mode, colorIndex, isOther) {
   const palette = mode === "dark" ? DARK_PALETTE.orgColors : LIGHT_PALETTE.orgColors;
   return palette[colorIndex % palette.length] ?? "#6e7781";
 }
+function parseHexRgb(hex) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m || !m[1]) return null;
+  const v = m[1];
+  return [
+    parseInt(v.slice(0, 2), 16),
+    parseInt(v.slice(2, 4), 16),
+    parseInt(v.slice(4, 6), 16)
+  ];
+}
+function toHexRgb(r, g, b) {
+  const clamp = (n) => Math.max(0, Math.min(255, Math.round(n)));
+  return `#${clamp(r).toString(16).padStart(2, "0")}${clamp(g).toString(16).padStart(2, "0")}${clamp(b).toString(16).padStart(2, "0")}`;
+}
+function adjustColorForMode(hex, mode) {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return hex;
+  const [r, g, b] = rgb;
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  if (mode === "dark" && lum < 0.14) {
+    const t = 0.52;
+    return toHexRgb(r + (138 - r) * t, g + (180 - g) * t, b + (248 - b) * t);
+  }
+  if (mode === "adaptive" && lum < 0.06) {
+    const t = 0.3;
+    return toHexRgb(r + (91 - r) * t, g + (143 - g) * t, b + (217 - b) * t);
+  }
+  return hex;
+}
 
 // src/render/svg-heatmap.ts
 var CARD_WIDTH = 860;
 var PAD_X = 24;
-var LABEL_COL_W = 192;
+var LABEL_COL_W = 236;
 var GRID_X = PAD_X + LABEL_COL_W;
 var GRID_W = CARD_WIDTH - PAD_X - GRID_X;
 var MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -1752,7 +1781,7 @@ function renderHeatmapSvg(data, mode = "adaptive") {
     const color = orgColorForMode(mode, lane.colorIndex, lane.isOther);
     const p95 = percentile(lane.dailyCounts, 0.92);
     const cells = [];
-    const rectW = Math.max(1.3, colW - 0.15);
+    const rectW = Math.max(1.2, colW - 0.15);
     for (let i = 0; i < lane.dailyCounts.length; i++) {
       const c = lane.dailyCounts[i] ?? 0;
       if (c <= 0) continue;
@@ -1766,8 +1795,8 @@ function renderHeatmapSvg(data, mode = "adaptive") {
     return `
       <g transform="translate(0, ${y})">
         <circle cx="${PAD_X + 5}" cy="${laneH / 2}" r="4.5" fill="${escapeXml(color)}" />
-        <text x="${PAD_X + 16}" y="${laneH / 2 + 4}" class="font-sans text-main" font-size="11" font-weight="${lane.isOther ? "500" : "600"}">${escapeXml(truncate(lane.org, 18))}</text>
-        <text x="${GRID_X - 10}" y="${laneH / 2 + 3.5}" text-anchor="end" class="font-mono text-subtle" font-size="9.5">${escapeXml(metaLabel)}</text>
+        <text x="${PAD_X + 16}" y="${laneH / 2 + 4}" class="font-sans text-main" font-size="11" font-weight="${lane.isOther ? "500" : "600"}">${escapeXml(truncate(lane.org, 22))}</text>
+        <text x="${GRID_X - 12}" y="${laneH / 2 + 3.5}" text-anchor="end" class="font-mono text-subtle" font-size="9.5">${escapeXml(metaLabel)}</text>
 
         <rect x="${GRID_X}" y="2" width="${GRID_W}" height="${laneH - 4}" rx="3" class="hm-empty" />
         ${cells.join("")}
@@ -1856,9 +1885,9 @@ function renderOverviewSvg(data, mode = "adaptive") {
       </g>`;
   }).join("");
   const col1X = PAD_X2 + 12;
-  const col2X = PAD_X2 + 158;
-  const col3X = PAD_X2 + 448;
-  const barW = 262;
+  const col2X = PAD_X2 + 196;
+  const col3X = PAD_X2 + 444;
+  const barW = 228;
   const tableW = CARD_WIDTH2 - PAD_X2 * 2;
   const signalRowsXml = data.signals.map((row, idx) => {
     const y = rowsStartY + tableHeaderH + idx * rowHeight;
@@ -1883,7 +1912,7 @@ function renderOverviewSvg(data, mode = "adaptive") {
     return `
       <g transform="translate(0, ${y})">
         <text x="${col1X}" y="22" class="font-sans text-main" font-size="12" font-weight="600">${escapeXml(row.axis)}</text>
-        <text x="${col1X}" y="38" class="font-sans text-subtle" font-size="9.2">${escapeXml(truncate(row.metricLabel, 36))}</text>
+        <text x="${col1X}" y="38" class="font-sans text-subtle" font-size="9.5">${escapeXml(truncate(row.metricLabel, 38))}</text>
 
         <g transform="translate(${col2X}, 12)">
           ${barXml}
@@ -1903,7 +1932,8 @@ function renderOverviewSvg(data, mode = "adaptive") {
     const w = l.share / langSumShare * langBarW;
     const x = langCursor;
     langCursor += w;
-    return `<rect x="${x.toFixed(2)}" y="0" width="${Math.max(1, w).toFixed(2)}" height="10" fill="${escapeXml(l.color)}" />`;
+    const fill = adjustColorForMode(l.color, mode);
+    return `<rect x="${x.toFixed(2)}" y="0" width="${Math.max(1, w).toFixed(2)}" height="10" fill="${escapeXml(fill)}" />`;
   }).join("");
   const langLegendGap = Math.floor(langBarW / 3);
   const langLegendXml = topLangs.map((l, idx) => {
@@ -1911,9 +1941,10 @@ function renderOverviewSvg(data, mode = "adaptive") {
     const row = Math.floor(idx / 3);
     const x = col * langLegendGap;
     const y = row * 20;
+    const fill = adjustColorForMode(l.color, mode);
     return `
       <g transform="translate(${x}, ${y})">
-        <circle cx="5" cy="5" r="4.5" fill="${escapeXml(l.color)}" />
+        <circle cx="5" cy="5" r="4.5" fill="${escapeXml(fill)}" />
         <text x="15" y="9" class="font-sans text-main" font-size="11" font-weight="600">${escapeXml(truncate(l.name, 14))}</text>
         <text x="108" y="9" class="font-mono text-muted" font-size="10.5">${fmtPct(l.share, 1)}</text>
         <text x="154" y="9" class="font-sans text-subtle" font-size="9.5">${escapeXml(l.layer)}</text>
@@ -2120,14 +2151,21 @@ function generateExplorerHtml(initialSnapshot) {
     .lang-item { display: flex; align-items: center; gap: 8px; }
     .dot { width: 10px; height: 10px; border-radius: 999px; flex: 0 0 auto; }
     .hscroll { overflow-x: auto; padding-bottom: 8px; }
-    .swimlane-row { display: grid; grid-template-columns: 190px 1fr; align-items: center; gap: 10px; margin-bottom: 6px; min-width: 780px; }
+    .swimlane-axis-row { display: grid; grid-template-columns: 210px 1fr; align-items: center; gap: 10px; margin-bottom: 4px; min-width: 680px; }
+    .month-axis { position: relative; height: 16px; }
+    .month-tick { position: absolute; top: 0; font-size: 10px; color: var(--subtle); white-space: nowrap; }
+    .swimlane-row { display: grid; grid-template-columns: 210px 1fr; align-items: center; gap: 10px; margin-bottom: 6px; min-width: 680px; }
     .lane-label { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; }
     .lane-label-left { display: flex; align-items: center; gap: 7px; overflow: hidden; }
     .lane-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
-    .lane-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(2px, 1fr); gap: 1px; height: 18px; background: var(--empty); border-radius: 3px; padding: 1px; }
-    .day-cell { height: 100%; border-radius: 1px; }
-    .cal-grid { display: grid; grid-template-columns: repeat(53, auto); gap: 3px; width: max-content; }
-    .cal-week { display: grid; grid-template-rows: repeat(7, 1fr); gap: 3px; }
+    .lane-grid { display: grid; grid-template-columns: repeat(var(--days, 365), minmax(1px, 1fr)); gap: 0; height: 18px; background: var(--empty); border-radius: 3px; padding: 1px; }
+    .day-cell { height: 100%; border-radius: 0.5px; }
+    .cal-wrap { display: grid; grid-template-columns: 28px auto; column-gap: 6px; row-gap: 4px; width: max-content; }
+    .cal-months { display: grid; grid-template-columns: repeat(var(--weeks, 53), auto); gap: 3px; height: 14px; font-size: 10px; color: var(--subtle); }
+    .cal-month-cell { overflow: visible; white-space: nowrap; }
+    .cal-weekdays { display: grid; grid-template-rows: repeat(7, 14px); gap: 3px; font-size: 9.5px; color: var(--subtle); align-items: center; }
+    .cal-grid { display: grid; grid-template-columns: repeat(var(--weeks, 53), auto); gap: 3px; width: max-content; }
+    .cal-week { display: grid; grid-template-rows: repeat(7, 14px); gap: 3px; }
     .cal-day {
       display: flex; align-items: stretch; gap: 1px; padding: 1px;
       background: var(--empty); border-radius: 2px; height: 14px;
@@ -2272,6 +2310,22 @@ function generateExplorerHtml(initialSnapshot) {
       return list[idx % list.length];
     }
 
+    function contrastLangColor(hex) {
+      const m = /^#([0-9a-f]{6})$/i.exec((hex || '').trim());
+      if (!m || !isDark()) return hex;
+      const v = m[1];
+      const r = parseInt(v.slice(0, 2), 16);
+      const g = parseInt(v.slice(2, 4), 16);
+      const b = parseInt(v.slice(4, 6), 16);
+      const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      if (lum >= 0.14) return hex;
+      const t = 0.52;
+      const nr = Math.round(r + (138 - r) * t);
+      const ng = Math.round(g + (180 - g) * t);
+      const nb = Math.round(b + (248 - b) * t);
+      return '#' + nr.toString(16).padStart(2, '0') + ng.toString(16).padStart(2, '0') + nb.toString(16).padStart(2, '0');
+    }
+
     function fmtNum(n) {
       if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
       if (n >= 10000) return (n / 1000).toFixed(1) + 'k';
@@ -2331,10 +2385,10 @@ function generateExplorerHtml(initialSnapshot) {
       const top = list.slice(0, 12);
       const totalShare = top.reduce((s, l) => s + l.share, 0) || 1;
       document.getElementById('lang-bar').innerHTML = top
-        .map(l => '<div style="background:' + l.color + ';width:' + ((l.share / totalShare) * 100).toFixed(2) + '%" title="' + l.name + ': ' + fmtPct(l.share, 1) + '"></div>')
+        .map(l => '<div style="background:' + contrastLangColor(l.color) + ';width:' + ((l.share / totalShare) * 100).toFixed(2) + '%" title="' + l.name + ': ' + fmtPct(l.share, 1) + '"></div>')
         .join('');
       document.getElementById('lang-grid').innerHTML = top
-        .map(l => '<div class="lang-item"><span class="dot" style="background:' + l.color + '"></span><strong>' + l.name + '</strong><span class="mono" style="margin-left:auto">' + fmtPct(l.share, 1) + '</span><span class="subnote">' + l.layer + '</span></div>')
+        .map(l => '<div class="lang-item"><span class="dot" style="background:' + contrastLangColor(l.color) + '"></span><strong>' + l.name + '</strong><span class="mono" style="margin-left:auto">' + fmtPct(l.share, 1) + '</span><span class="subnote">' + l.layer + '</span></div>')
         .join('');
     }
 
@@ -2419,8 +2473,21 @@ function generateExplorerHtml(initialSnapshot) {
       const dates = activeYearData.dates || [];
       status.textContent = activeYearData.label + ' \xB7 ' + fmtNum(activeYearData.totalContributions) + ' total contributions \xB7 ' + lanes.length + ' org lanes';
 
+      const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
       if (currentView === 'swimlanes') {
-        container.innerHTML = lanes.map((lane, lIdx) => {
+        const ticks = [];
+        let lastM = -1;
+        for (let i = 0; i < dates.length; i++) {
+          const d = dates[i] || '';
+          const m = Number(d.slice(5, 7)) - 1;
+          const day = Number(d.slice(8, 10));
+          if (m !== lastM && day <= 10 && dates.length > 0) {
+            ticks.push('<span class="month-tick" style="left:' + ((i / dates.length) * 100).toFixed(2) + '%">' + MONTH_NAMES[m] + '</span>');
+            lastM = m;
+          }
+        }
+        const axisRow = '<div class="swimlane-axis-row"><div></div><div class="month-axis">' + ticks.join('') + '</div></div>';
+        container.innerHTML = axisRow + lanes.map((lane, lIdx) => {
           const color = orgColor(lane.colorIndex, lane.isOther);
           const positives = lane.dailyCounts.filter(v => v > 0).sort((a, b) => a - b);
           const p95 = positives.length ? positives[Math.min(positives.length - 1, Math.floor(positives.length * 0.92))] : 1;
@@ -2432,7 +2499,7 @@ function generateExplorerHtml(initialSnapshot) {
           }).join('');
           return '<div class="swimlane-row">' +
             '<div class="lane-label"><div class="lane-label-left"><span class="dot" style="background:' + color + '"></span><span class="lane-name" title="' + lane.org + '">' + lane.org + '</span></div><span class="mono subnote">' + fmtPct(lane.share, 0) + '</span></div>' +
-            '<div class="lane-grid">' + cells + '</div>' +
+            '<div class="lane-grid" style="--days:' + Math.max(1, dates.length) + '">' + cells + '</div>' +
             '</div>';
         }).join('');
       } else {
@@ -2440,9 +2507,19 @@ function generateExplorerHtml(initialSnapshot) {
         const orgCount = Math.max(1, lanes.length);
         const dayWidth = orgCount * 3 + 2;
         const weeks = [];
+        const monthCells = [];
+        let lastCalMonth = -1;
         for (let i = 0; i < dates.length; i += 7) {
+          let weekMonthLabel = '';
           const days = [];
           for (let j = i; j < Math.min(dates.length, i + 7); j++) {
+            const dStr = dates[j] || '';
+            const m = Number(dStr.slice(5, 7)) - 1;
+            const dom = Number(dStr.slice(8, 10));
+            if (m !== lastCalMonth && dom <= 7 && !weekMonthLabel) {
+              weekMonthLabel = MONTH_NAMES[m] || '';
+              lastCalMonth = m;
+            }
             const cols = lanes.map((lane, lIdx) => {
               const c = lane.dailyCounts[j] || 0;
               if (c <= 0) return '<div class="cal-col" style="opacity:0.08;background:var(--subtle)"></div>';
@@ -2452,9 +2529,17 @@ function generateExplorerHtml(initialSnapshot) {
             }).join('');
             days.push('<div class="cal-day" style="width:' + dayWidth + 'px">' + cols + '</div>');
           }
+          monthCells.push('<div class="cal-month-cell" style="width:' + dayWidth + 'px">' + weekMonthLabel + '</div>');
           weeks.push('<div class="cal-week">' + days.join('') + '</div>');
         }
-        container.innerHTML = '<div class="cal-grid">' + weeks.join('') + '</div>';
+        const weekdayLabels = ['','Mon','','Wed','','Fri',''].map(l => '<span>' + l + '</span>').join('');
+        container.innerHTML =
+          '<div class="cal-wrap">' +
+            '<div></div>' +
+            '<div class="cal-months" style="--weeks:' + weeks.length + '">' + monthCells.join('') + '</div>' +
+            '<div class="cal-weekdays">' + weekdayLabels + '</div>' +
+            '<div class="cal-grid" style="--weeks:' + weeks.length + '">' + weeks.join('') + '</div>' +
+          '</div>';
       }
 
       container.querySelectorAll('[data-lane]').forEach(el => {
@@ -2478,6 +2563,7 @@ function generateExplorerHtml(initialSnapshot) {
     document.getElementById('theme-toggle').addEventListener('click', () => {
       document.documentElement.setAttribute('data-theme', isDark() ? 'light' : 'dark');
       renderHeatmap();
+      renderLanguages();
     });
     document.getElementById('view-swimlanes').addEventListener('click', () => {
       currentView = 'swimlanes';

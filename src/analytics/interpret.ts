@@ -169,7 +169,7 @@ export function interpretEffectiveness(input: InterpretInput): InterpretResult {
     },
     {
       axis: "Change Intent",
-      metricLabel: `Capabilities · Craft · Fixes (n=${intent.sampleSize})`,
+      metricLabel: `New · Craft · Fixes (n=${intent.sampleSize})`,
       rawValue: `${pct(intent.capabilities.share)} · ${pct(intent.craft.share)} · ${pct(intent.fixes.share)}`,
       barSegments: [
         { label: "New Capabilities", value: intent.capabilities.count, share: intent.capabilities.share, colorRole: "teal" },
@@ -181,7 +181,7 @@ export function interpretEffectiveness(input: InterpretInput): InterpretResult {
     },
     {
       axis: "Follow-Through",
-      metricLabel: "Releases · Graduated Repos · Docs/CI",
+      metricLabel: "Releases · Graduated · Docs/CI",
       rawValue: `${fmtCompact(followThrough.totalReleases)} · ${followThrough.graduatedRepos} · ${pct(followThrough.docsOrCiCoverage)}`,
       barSegments: [
         { label: "Graduated", value: followThrough.graduatedRepos, share: followThrough.activeNonForkRepos > 0 ? followThrough.graduatedRepos / followThrough.activeNonForkRepos : 0, colorRole: "teal" },
@@ -192,7 +192,7 @@ export function interpretEffectiveness(input: InterpretInput): InterpretResult {
     },
     {
       axis: "Stack & Leverage",
-      metricLabel: "Layers · Orgs · Stars (Personal+Orgs)",
+      metricLabel: "Layers · Orgs · Combined Stars",
       rawValue: `${topLangName} · ${activeOrgsCount} orgs · ${fmtCompact(totalStars)}★`,
       barSegments: layers.slice(0, 4).map((l, idx) => ({
         label: l.layer,
@@ -205,7 +205,7 @@ export function interpretEffectiveness(input: InterpretInput): InterpretResult {
     },
     {
       axis: "Cadence & Reach",
-      metricLabel: "Active Weeks · Peak Streak · Upstream",
+      metricLabel: "Active Weeks · Streak · Upstream",
       rawValue: `${cadence.activeWeeks}/${cadence.totalWeeks}w · ${cadence.longestActiveWeekStreak}w · ${extPct}`,
       barSegments: [
         { label: "Active weeks", value: cadence.activeWeeks, share: weekRatio, colorRole: "blue" },

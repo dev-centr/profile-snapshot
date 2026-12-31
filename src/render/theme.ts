@@ -189,3 +189,38 @@ export function orgColorForMode(mode: RenderMode, colorIndex: number, isOther?: 
   const palette = mode === "dark" ? DARK_PALETTE.orgColors : LIGHT_PALETTE.orgColors;
   return palette[colorIndex % palette.length] ?? "#6e7781";
 }
+
+function parseHexRgb(hex: string): [number, number, number] | null {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m || !m[1]) return null;
+  const v = m[1];
+  return [
+    parseInt(v.slice(0, 2), 16),
+    parseInt(v.slice(2, 4), 16),
+    parseInt(v.slice(4, 6), 16),
+  ];
+}
+
+function toHexRgb(r: number, g: number, b: number): string {
+  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
+  return `#${clamp(r).toString(16).padStart(2, "0")}${clamp(g).toString(16).padStart(2, "0")}${clamp(b).toString(16).padStart(2, "0")}`;
+}
+
+export function adjustColorForMode(hex: string, mode: RenderMode): string {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return hex;
+  const [r, g, b] = rgb;
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+
+  if (mode === "dark" && lum < 0.14) {
+    // Blend 52% toward #8ab4f8 (138, 180, 248) so very dark colors like PowerShell #012456 pop cleanly on dark surfaces
+    const t = 0.52;
+    return toHexRgb(r + (138 - r) * t, g + (180 - g) * t, b + (248 - b) * t);
+  }
+  if (mode === "adaptive" && lum < 0.06) {
+    // Mild lift for ultra-dark swatches so they remain legible in both light and dark modes
+    const t = 0.3;
+    return toHexRgb(r + (91 - r) * t, g + (143 - g) * t, b + (217 - b) * t);
+  }
+  return hex;
+}

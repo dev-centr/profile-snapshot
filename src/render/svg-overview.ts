@@ -1,6 +1,6 @@
 import type { SnapshotData } from "../types.js";
 import { escapeXml, fmtNum, fmtPct, segClass, truncate } from "./svg-utils.js";
-import { buildThemeStyleBlock, type RenderMode } from "./theme.js";
+import { adjustColorForMode, buildThemeStyleBlock, type RenderMode } from "./theme.js";
 
 const CARD_WIDTH = 860;
 const PAD_X = 24;
@@ -49,13 +49,13 @@ export function renderOverviewSvg(data: SnapshotData, mode: RenderMode = "adapti
     .join("");
 
   // Table columns:
-  // Col 1: Signal Axis (x=PAD_X, w=146)
-  // Col 2: Distribution & Receipts (x=PAD_X+150, w=280)
-  // Col 3: Interpreted Meaning (x=PAD_X+448, w=364)
+  // Col 1: Signal Axis (x=PAD_X+12=36, w=184)
+  // Col 2: Distribution & Receipts (x=PAD_X+196=220, w=228)
+  // Col 3: Interpreted Meaning (x=PAD_X+444=468, w=368)
   const col1X = PAD_X + 12;
-  const col2X = PAD_X + 158;
-  const col3X = PAD_X + 448;
-  const barW = 262;
+  const col2X = PAD_X + 196;
+  const col3X = PAD_X + 444;
+  const barW = 228;
   const tableW = CARD_WIDTH - PAD_X * 2;
 
   const signalRowsXml = data.signals
@@ -90,7 +90,7 @@ export function renderOverviewSvg(data: SnapshotData, mode: RenderMode = "adapti
       return `
       <g transform="translate(0, ${y})">
         <text x="${col1X}" y="22" class="font-sans text-main" font-size="12" font-weight="600">${escapeXml(row.axis)}</text>
-        <text x="${col1X}" y="38" class="font-sans text-subtle" font-size="9.2">${escapeXml(truncate(row.metricLabel, 36))}</text>
+        <text x="${col1X}" y="38" class="font-sans text-subtle" font-size="9.5">${escapeXml(truncate(row.metricLabel, 38))}</text>
 
         <g transform="translate(${col2X}, 12)">
           ${barXml}
@@ -114,7 +114,8 @@ export function renderOverviewSvg(data: SnapshotData, mode: RenderMode = "adapti
       const w = (l.share / langSumShare) * langBarW;
       const x = langCursor;
       langCursor += w;
-      return `<rect x="${x.toFixed(2)}" y="0" width="${Math.max(1, w).toFixed(2)}" height="10" fill="${escapeXml(l.color)}" />`;
+      const fill = adjustColorForMode(l.color, mode);
+      return `<rect x="${x.toFixed(2)}" y="0" width="${Math.max(1, w).toFixed(2)}" height="10" fill="${escapeXml(fill)}" />`;
     })
     .join("");
 
@@ -125,9 +126,10 @@ export function renderOverviewSvg(data: SnapshotData, mode: RenderMode = "adapti
       const row = Math.floor(idx / 3);
       const x = col * langLegendGap;
       const y = row * 20;
+      const fill = adjustColorForMode(l.color, mode);
       return `
       <g transform="translate(${x}, ${y})">
-        <circle cx="5" cy="5" r="4.5" fill="${escapeXml(l.color)}" />
+        <circle cx="5" cy="5" r="4.5" fill="${escapeXml(fill)}" />
         <text x="15" y="9" class="font-sans text-main" font-size="11" font-weight="600">${escapeXml(truncate(l.name, 14))}</text>
         <text x="108" y="9" class="font-mono text-muted" font-size="10.5">${fmtPct(l.share, 1)}</text>
         <text x="154" y="9" class="font-sans text-subtle" font-size="9.5">${escapeXml(l.layer)}</text>

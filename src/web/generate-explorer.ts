@@ -146,14 +146,21 @@ export function generateExplorerHtml(initialSnapshot: SnapshotData): string {
     .lang-item { display: flex; align-items: center; gap: 8px; }
     .dot { width: 10px; height: 10px; border-radius: 999px; flex: 0 0 auto; }
     .hscroll { overflow-x: auto; padding-bottom: 8px; }
-    .swimlane-row { display: grid; grid-template-columns: 190px 1fr; align-items: center; gap: 10px; margin-bottom: 6px; min-width: 780px; }
+    .swimlane-axis-row { display: grid; grid-template-columns: 210px 1fr; align-items: center; gap: 10px; margin-bottom: 4px; min-width: 680px; }
+    .month-axis { position: relative; height: 16px; }
+    .month-tick { position: absolute; top: 0; font-size: 10px; color: var(--subtle); white-space: nowrap; }
+    .swimlane-row { display: grid; grid-template-columns: 210px 1fr; align-items: center; gap: 10px; margin-bottom: 6px; min-width: 680px; }
     .lane-label { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; }
     .lane-label-left { display: flex; align-items: center; gap: 7px; overflow: hidden; }
     .lane-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
-    .lane-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(2px, 1fr); gap: 1px; height: 18px; background: var(--empty); border-radius: 3px; padding: 1px; }
-    .day-cell { height: 100%; border-radius: 1px; }
-    .cal-grid { display: grid; grid-template-columns: repeat(53, auto); gap: 3px; width: max-content; }
-    .cal-week { display: grid; grid-template-rows: repeat(7, 1fr); gap: 3px; }
+    .lane-grid { display: grid; grid-template-columns: repeat(var(--days, 365), minmax(1px, 1fr)); gap: 0; height: 18px; background: var(--empty); border-radius: 3px; padding: 1px; }
+    .day-cell { height: 100%; border-radius: 0.5px; }
+    .cal-wrap { display: grid; grid-template-columns: 28px auto; column-gap: 6px; row-gap: 4px; width: max-content; }
+    .cal-months { display: grid; grid-template-columns: repeat(var(--weeks, 53), auto); gap: 3px; height: 14px; font-size: 10px; color: var(--subtle); }
+    .cal-month-cell { overflow: visible; white-space: nowrap; }
+    .cal-weekdays { display: grid; grid-template-rows: repeat(7, 14px); gap: 3px; font-size: 9.5px; color: var(--subtle); align-items: center; }
+    .cal-grid { display: grid; grid-template-columns: repeat(var(--weeks, 53), auto); gap: 3px; width: max-content; }
+    .cal-week { display: grid; grid-template-rows: repeat(7, 14px); gap: 3px; }
     .cal-day {
       display: flex; align-items: stretch; gap: 1px; padding: 1px;
       background: var(--empty); border-radius: 2px; height: 14px;
@@ -298,6 +305,22 @@ export function generateExplorerHtml(initialSnapshot: SnapshotData): string {
       return list[idx % list.length];
     }
 
+    function contrastLangColor(hex) {
+      const m = /^#([0-9a-f]{6})$/i.exec((hex || '').trim());
+      if (!m || !isDark()) return hex;
+      const v = m[1];
+      const r = parseInt(v.slice(0, 2), 16);
+      const g = parseInt(v.slice(2, 4), 16);
+      const b = parseInt(v.slice(4, 6), 16);
+      const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      if (lum >= 0.14) return hex;
+      const t = 0.52;
+      const nr = Math.round(r + (138 - r) * t);
+      const ng = Math.round(g + (180 - g) * t);
+      const nb = Math.round(b + (248 - b) * t);
+      return '#' + nr.toString(16).padStart(2, '0') + ng.toString(16).padStart(2, '0') + nb.toString(16).padStart(2, '0');
+    }
+
     function fmtNum(n) {
       if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
       if (n >= 10000) return (n / 1000).toFixed(1) + 'k';
@@ -357,10 +380,10 @@ export function generateExplorerHtml(initialSnapshot: SnapshotData): string {
       const top = list.slice(0, 12);
       const totalShare = top.reduce((s, l) => s + l.share, 0) || 1;
       document.getElementById('lang-bar').innerHTML = top
-        .map(l => '<div style="background:' + l.color + ';width:' + ((l.share / totalShare) * 100).toFixed(2) + '%" title="' + l.name + ': ' + fmtPct(l.share, 1) + '"></div>')
+        .map(l => '<div style="background:' + contrastLangColor(l.color) + ';width:' + ((l.share / totalShare) * 100).toFixed(2) + '%" title="' + l.name + ': ' + fmtPct(l.share, 1) + '"></div>')
         .join('');
       document.getElementById('lang-grid').innerHTML = top
-        .map(l => '<div class="lang-item"><span class="dot" style="background:' + l.color + '"></span><strong>' + l.name + '</strong><span class="mono" style="margin-left:auto">' + fmtPct(l.share, 1) + '</span><span class="subnote">' + l.layer + '</span></div>')
+        .map(l => '<div class="lang-item"><span class="dot" style="background:' + contrastLangColor(l.color) + '"></span><strong>' + l.name + '</strong><span class="mono" style="margin-left:auto">' + fmtPct(l.share, 1) + '</span><span class="subnote">' + l.layer + '</span></div>')
         .join('');
     }
 
@@ -445,8 +468,21 @@ export function generateExplorerHtml(initialSnapshot: SnapshotData): string {
       const dates = activeYearData.dates || [];
       status.textContent = activeYearData.label + ' · ' + fmtNum(activeYearData.totalContributions) + ' total contributions · ' + lanes.length + ' org lanes';
 
+      const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
       if (currentView === 'swimlanes') {
-        container.innerHTML = lanes.map((lane, lIdx) => {
+        const ticks = [];
+        let lastM = -1;
+        for (let i = 0; i < dates.length; i++) {
+          const d = dates[i] || '';
+          const m = Number(d.slice(5, 7)) - 1;
+          const day = Number(d.slice(8, 10));
+          if (m !== lastM && day <= 10 && dates.length > 0) {
+            ticks.push('<span class="month-tick" style="left:' + ((i / dates.length) * 100).toFixed(2) + '%">' + MONTH_NAMES[m] + '</span>');
+            lastM = m;
+          }
+        }
+        const axisRow = '<div class="swimlane-axis-row"><div></div><div class="month-axis">' + ticks.join('') + '</div></div>';
+        container.innerHTML = axisRow + lanes.map((lane, lIdx) => {
           const color = orgColor(lane.colorIndex, lane.isOther);
           const positives = lane.dailyCounts.filter(v => v > 0).sort((a, b) => a - b);
           const p95 = positives.length ? positives[Math.min(positives.length - 1, Math.floor(positives.length * 0.92))] : 1;
@@ -458,7 +494,7 @@ export function generateExplorerHtml(initialSnapshot: SnapshotData): string {
           }).join('');
           return '<div class="swimlane-row">' +
             '<div class="lane-label"><div class="lane-label-left"><span class="dot" style="background:' + color + '"></span><span class="lane-name" title="' + lane.org + '">' + lane.org + '</span></div><span class="mono subnote">' + fmtPct(lane.share, 0) + '</span></div>' +
-            '<div class="lane-grid">' + cells + '</div>' +
+            '<div class="lane-grid" style="--days:' + Math.max(1, dates.length) + '">' + cells + '</div>' +
             '</div>';
         }).join('');
       } else {
@@ -466,9 +502,19 @@ export function generateExplorerHtml(initialSnapshot: SnapshotData): string {
         const orgCount = Math.max(1, lanes.length);
         const dayWidth = orgCount * 3 + 2;
         const weeks = [];
+        const monthCells = [];
+        let lastCalMonth = -1;
         for (let i = 0; i < dates.length; i += 7) {
+          let weekMonthLabel = '';
           const days = [];
           for (let j = i; j < Math.min(dates.length, i + 7); j++) {
+            const dStr = dates[j] || '';
+            const m = Number(dStr.slice(5, 7)) - 1;
+            const dom = Number(dStr.slice(8, 10));
+            if (m !== lastCalMonth && dom <= 7 && !weekMonthLabel) {
+              weekMonthLabel = MONTH_NAMES[m] || '';
+              lastCalMonth = m;
+            }
             const cols = lanes.map((lane, lIdx) => {
               const c = lane.dailyCounts[j] || 0;
               if (c <= 0) return '<div class="cal-col" style="opacity:0.08;background:var(--subtle)"></div>';
@@ -478,9 +524,17 @@ export function generateExplorerHtml(initialSnapshot: SnapshotData): string {
             }).join('');
             days.push('<div class="cal-day" style="width:' + dayWidth + 'px">' + cols + '</div>');
           }
+          monthCells.push('<div class="cal-month-cell" style="width:' + dayWidth + 'px">' + weekMonthLabel + '</div>');
           weeks.push('<div class="cal-week">' + days.join('') + '</div>');
         }
-        container.innerHTML = '<div class="cal-grid">' + weeks.join('') + '</div>';
+        const weekdayLabels = ['','Mon','','Wed','','Fri',''].map(l => '<span>' + l + '</span>').join('');
+        container.innerHTML =
+          '<div class="cal-wrap">' +
+            '<div></div>' +
+            '<div class="cal-months" style="--weeks:' + weeks.length + '">' + monthCells.join('') + '</div>' +
+            '<div class="cal-weekdays">' + weekdayLabels + '</div>' +
+            '<div class="cal-grid" style="--weeks:' + weeks.length + '">' + weeks.join('') + '</div>' +
+          '</div>';
       }
 
       container.querySelectorAll('[data-lane]').forEach(el => {
@@ -504,6 +558,7 @@ export function generateExplorerHtml(initialSnapshot: SnapshotData): string {
     document.getElementById('theme-toggle').addEventListener('click', () => {
       document.documentElement.setAttribute('data-theme', isDark() ? 'light' : 'dark');
       renderHeatmap();
+      renderLanguages();
     });
     document.getElementById('view-swimlanes').addEventListener('click', () => {
       currentView = 'swimlanes';

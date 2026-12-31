@@ -4,9 +4,9 @@ import { buildThemeStyleBlock, orgColorForMode, type RenderMode } from "./theme.
 
 const CARD_WIDTH = 860;
 const PAD_X = 24;
-const LABEL_COL_W = 192;
-const GRID_X = PAD_X + LABEL_COL_W;
-const GRID_W = CARD_WIDTH - PAD_X - GRID_X; // 620px
+const LABEL_COL_W = 236;
+const GRID_X = PAD_X + LABEL_COL_W; // 260px
+const GRID_W = CARD_WIDTH - PAD_X - GRID_X; // 576px
 
 const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -88,7 +88,7 @@ export function renderHeatmapSvg(data: SnapshotData, mode: RenderMode = "adaptiv
 
       // Draw active cells as compact rects; keep background track single rect per lane for tiny SVG size
       const cells: string[] = [];
-      const rectW = Math.max(1.3, colW - 0.15);
+      const rectW = Math.max(1.2, colW - 0.15);
       for (let i = 0; i < lane.dailyCounts.length; i++) {
         const c = lane.dailyCounts[i] ?? 0;
         if (c <= 0) continue;
@@ -104,8 +104,8 @@ export function renderHeatmapSvg(data: SnapshotData, mode: RenderMode = "adaptiv
       return `
       <g transform="translate(0, ${y})">
         <circle cx="${PAD_X + 5}" cy="${laneH / 2}" r="4.5" fill="${escapeXml(color)}" />
-        <text x="${PAD_X + 16}" y="${laneH / 2 + 4}" class="font-sans text-main" font-size="11" font-weight="${lane.isOther ? "500" : "600"}">${escapeXml(truncate(lane.org, 18))}</text>
-        <text x="${GRID_X - 10}" y="${laneH / 2 + 3.5}" text-anchor="end" class="font-mono text-subtle" font-size="9.5">${escapeXml(metaLabel)}</text>
+        <text x="${PAD_X + 16}" y="${laneH / 2 + 4}" class="font-sans text-main" font-size="11" font-weight="${lane.isOther ? "500" : "600"}">${escapeXml(truncate(lane.org, 22))}</text>
+        <text x="${GRID_X - 12}" y="${laneH / 2 + 3.5}" text-anchor="end" class="font-mono text-subtle" font-size="9.5">${escapeXml(metaLabel)}</text>
 
         <rect x="${GRID_X}" y="2" width="${GRID_W}" height="${laneH - 4}" rx="3" class="hm-empty" />
         ${cells.join("")}
